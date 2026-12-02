@@ -39,14 +39,26 @@ function loadRuns() {
   return Object.fromEntries(trackKeys.map(key => {
     const run = freshRun(key);
     const saved = cached?.[key];
-    if (Array.isArray(saved?.answers)) {
+    let savedAnswers = saved?.answers;
+    let savedPosition = saved?.position;
+    if (key === 'adults' && savedAnswers?.length === 20 && run.answers.length === 18) {
+      // Keep answers attached to their questions after removing two items and moving the song-author question.
+      const previousOrder = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 3, 19];
+      savedAnswers = previousOrder.map(index => savedAnswers[index]);
+      if (Number.isInteger(savedPosition)) {
+        const previousPosition = Math.min(Math.max(savedPosition, 0), 19);
+        const retainedPosition = previousOrder.indexOf(previousPosition);
+        savedPosition = retainedPosition >= 0 ? retainedPosition : previousPosition === 18 ? 16 : 10;
+      }
+    }
+    if (Array.isArray(savedAnswers)) {
       run.answers = run.answers.map((_, index) => {
-        const answer = saved.answers[index];
+        const answer = savedAnswers[index];
         return typeof answer === 'boolean' ? answer : null;
       });
     }
-    if (Number.isInteger(saved?.position)) {
-      run.position = Math.min(Math.max(saved.position, 0), run.answers.length - 1);
+    if (Number.isInteger(savedPosition)) {
+      run.position = Math.min(Math.max(savedPosition, 0), run.answers.length - 1);
     }
     run.finished = saved?.finished === true && run.position === run.answers.length - 1;
     return [key, run];
@@ -64,12 +76,18 @@ function loadBingo() {
   } catch {
     saved = null;
   }
+  let choices = saved?.choices;
+  let position = saved?.position;
+  if (choices?.length === 10 && bingoQuestions.length === 9) {
+    choices = choices.filter((_, index) => index !== 5);
+    if (Number.isInteger(position) && position > 5) position -= 1;
+  }
   return {
     choices: bingoQuestions.map((item, index) => {
-      const choice = saved?.choices?.[index];
+      const choice = choices?.[index];
       return Number.isInteger(choice) && choice >= 0 && choice < item.options.length ? choice : null;
     }),
-    position: Number.isInteger(saved?.position) ? Math.max(0, Math.min(saved.position, bingoQuestions.length - 1)) : 0,
+    position: Number.isInteger(position) ? Math.max(0, Math.min(position, bingoQuestions.length - 1)) : 0,
     finished: saved?.finished === true
   };
 }
@@ -353,11 +371,12 @@ function reserveQuestionLayout() {
     if (!card.isConnected) return;
     const width = title.getBoundingClientRect().width;
     if (!width) return;
-    const cacheKey = `${key}:${width}:${getComputedStyle(title).font}`;
+    const compact = getComputedStyle(card.querySelector('.question-actions')).position === 'fixed';
+    const cacheKey = `${key}:${width}:${compact}:${getComputedStyle(title).font}`;
     let sizes = questionLayoutCache.get(cacheKey);
     if (!sizes) {
       sizes = { title: Math.max(...items.map(item => measure(title, width, item.prompt))) };
-      if (key !== 'bingo') {
+      if (key !== 'bingo' && !compact) {
         sizes.answer = Math.max(...items.map(item => measure(card.querySelector('.answer-text'), width, item.answer)));
         sizes.note = Math.max(...items.map(item => measure(card.querySelector('.answer-note'), width, item.note)));
       }
@@ -371,7 +390,7 @@ function reserveQuestionLayout() {
       const rows = Math.ceil(Math.max(...items.map(item => item.options.length)) / columns);
       const height = options.querySelector('.bingo-option').getBoundingClientRect().height;
       card.style.setProperty('--bingo-options-height', `${rows * height + (rows - 1) * parseFloat(style.rowGap)}px`);
-    } else {
+    } else if (!compact) {
       card.style.setProperty('--answer-text-height', `${sizes.answer}px`);
       card.style.setProperty('--answer-note-height', `${sizes.note}px`);
       const answerHeight = measure(card.querySelector('.revealed-answer'), width);

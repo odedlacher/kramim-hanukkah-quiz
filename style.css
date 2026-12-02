@@ -287,6 +287,24 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   .track.with-guardian { grid-template-columns: minmax(0, 1fr) 105px; }
   .track-guardian { width: 105px; }
   .play-bar { gap: 8px; }
+  .play { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .question-title { margin-bottom: 14px; }
+  .thinking-note { margin-bottom: 14px; }
+  .answer-slot, .answer-text, .answer-note { min-height: 0; }
+  .revealed-answer { padding-top: 14px; }
+  .answer-text { font-size: 1.25rem; }
+  .answer-note { margin-bottom: 14px; }
+  .question-actions {
+    position: fixed;
+    z-index: 3;
+    inset-inline: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--rule);
+    background: var(--white);
+    box-shadow: 0 -3px 14px #294b3c15;
+  }
 }
 @media (max-width: 350px) {
   .track.with-guardian { grid-template-columns: minmax(0, 1fr) 90px; }
