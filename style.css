@@ -211,7 +211,7 @@ button:disabled { cursor: default; }
 .little-candle::before { content: ''; position: absolute; width: 2px; height: 6px; bottom: 100%; left: 6px; background: #745b51; }
 .little-candle::after { content: ''; position: absolute; bottom: calc(100% + 4px); left: 2px; width: 10px; height: 16px; border-radius: 80% 20% 60% 40%; transform: rotate(-15deg); background: linear-gradient(#ffe59c, #f49540); box-shadow: 0 0 13px #e9a54a80; opacity: 0; transition: opacity .2s; }
 .is-lit .little-candle::after { opacity: 1; }
-.bingo-count { color: var(--muted); margin: 0 0 12px; font-weight: 700; }
+.bingo-count { color: var(--muted); margin: 0 0 12px; font-weight: 700; line-height: 24px; }
 .bingo-options { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 112px; align-content: start; min-height: var(--bingo-options-height, 0px); gap: 10px; }
 .bingo-option { display: flex; align-items: center; gap: 10px; height: 112px; min-height: 112px; min-width: 0; width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--white); color: var(--ink); font-size: 1rem; line-height: 1.4; text-align: start; overflow-wrap: anywhere; }
 .bingo-option:hover { border-color: #8eae9b; background: #f0f6f0; }
