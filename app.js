@@ -76,9 +76,12 @@ function showHome() {
       <h1 id="quiz-title" tabindex="-1">חידון כרמים<br> <span>לחנוכה</span></h1>
       <p class="hero-sub">חושבים על התשובה, חושפים ובודקים.</p>
     </div>
-    <div class="art" aria-hidden="true">
-      <span class="orbit"></span><span class="spark one">✦</span><span class="spark two">✧</span><span class="spark three">✦</span><span class="spark four">✧</span>
-      <div class="candles">${candles}</div><span class="candles-base"></span>
+    <div class="hero-art">
+      <div class="art" aria-hidden="true">
+        <span class="orbit"></span><span class="spark one">✦</span><span class="spark two">✧</span><span class="spark three">✦</span><span class="spark four">✧</span>
+        <div class="candles">${candles}</div><span class="candles-base"></span>
+      </div>
+      <img class="porcupines" src="porcupines.png" alt="דורבן גדול ודורבן קטן יחד" width="1571" height="1001" decoding="async">
     </div>
   </section>
   <section class="track-area" aria-labelledby="track-heading">
