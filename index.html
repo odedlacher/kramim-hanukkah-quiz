@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="חידון חנוכה לכל המשפחה. עשרים שאלות לילדים ועשרים שאלות למבוגרים, חושבים על התשובה, חושפים ובודקים.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f8f4ec">
+  <meta property="og:title" content="חידון כרמים לחנוכה | חידון חנוכה">
+  <meta property="og:description" content="עשרים שאלות לילדים ועשרים שאלות למבוגרים. כמה תצליחו לפתור?">
+  <meta property="og:type" content="website">
+  <title>חידון כרמים לחנוכה | חידון חנוכה</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="questions.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="brand" href="#" aria-label="חידון כרמים לחנוכה, דף הבית"><span class="brand-flame" aria-hidden="true"></span><span>חידון כרמים לחנוכה</span></a>
+    <button id="share-site" class="button button-line" type="button">שיתוף החידון</button>
+  </header>
+  <main id="app" class="shell"></main>
+  <footer class="site-footer shell"><span>חנוכה שמח!</span></footer>
+  <p id="announcement" class="toast" role="status" aria-live="polite"></p>
+  <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-label">
+    <form method="dialog"><button class="button button-line dialog-close" aria-label="סגירה">סגירה</button></form>
+    <h2 id="share-label">שיתוף החידון</h2>
+    <label for="share-value">אפשר להעתיק ולשלוח את הטקסט</label>
+    <textarea id="share-value" readonly rows="3" dir="auto"></textarea>
+  </dialog>
+  <noscript><p class="shell">כדי לשחק בחידון צריך להפעיל JavaScript בדפדפן.</p></noscript>
+</body>
+</html>
