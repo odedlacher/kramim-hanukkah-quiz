@@ -10,7 +10,16 @@ const descriptions = {
   kids: 'סביבונים, סופגניות והמכבים',
   adults: 'היסטוריה, מסורת ושירי חנוכה'
 };
+const trackIcons = {
+  kids: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 25C2 12 13 5 27 5c0 14-7 25-21 20Z" fill="#9bbf73" stroke="#4c7440" stroke-width="2"/><path d="M5 28 22 11M12 21v-7m1 6h7" stroke="#4c7440" stroke-width="2" stroke-linecap="round"/></svg>',
+  adults: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 6h17v21H8Z" fill="#f4dfac" stroke="#805d37" stroke-width="2"/><path d="M8 6a3 3 0 0 0-6 0v2h6m17 19a3 3 0 0 0 6 0v-2h-6M12 12h9m-9 5h9m-9 5h6" stroke="#805d37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bingo: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V5a5 5 0 0 1 10 0v2M8 8h16M8 27h16" stroke="#805d37" stroke-width="2" stroke-linecap="round"/><rect x="9" y="9" width="14" height="17" rx="5" fill="#f9ce76" stroke="#805d37" stroke-width="2"/><path d="M16 12v11m-4-10v9m8-9v9" stroke="#bb853f" stroke-width="1.5"/></svg>'
+};
 let toastTimer;
+let questionLayoutObserver;
+let updateQuestionLayout = () => {};
+let questionLayoutFrame;
+const questionLayoutCache = new Map();
 
 function countAnswers(run) {
   return run.answers.filter(answer => answer !== null).length;
@@ -82,7 +91,6 @@ function saveRuns() {
 }
 
 function showHome() {
-  const candles = '<i class="candle"></i>'.repeat(9);
   const tracks = trackKeys.map(key => {
     const track = quiz[key];
     const run = runs[key];
@@ -90,31 +98,26 @@ function showHome() {
     const started = run.position > 0 || answered > 0;
     const action = run.finished ? 'לסיכום' : started ? 'להמשיך' : 'מתחילים';
     const description = started && !run.finished ? `ממשיכים משאלה ${run.position + 1}` : descriptions[key];
-    return `<a class="track ${track.theme}" href="#${key}">
+    return `<a class="track with-guardian ${track.theme}" href="#${key}">
       <span class="track-count">${track.questions.length} שאלות</span>
-      <span class="track-title">${track.label}</span>
+      <span class="track-title">${trackIcons[key]}<span>${track.label}</span></span>
       <span class="track-description">${description}</span>
       <span class="track-action" aria-hidden="true">${action}</span>
+      <img class="track-guardian" src="${track.guardian}" alt="" aria-hidden="true" width="1536" height="1024" decoding="async">
     </a>`;
   }).join('');
-  app.innerHTML = `<section class="hero" aria-labelledby="quiz-title">
-    <div>
-      <h1 id="quiz-title" tabindex="-1">חידון כרמים<br> <span>לחנוכה</span></h1>
-    </div>
-    <div class="hero-art">
-      <div class="art" aria-hidden="true">
-        <span class="orbit"></span><span class="spark one">✦</span><span class="spark two">✧</span><span class="spark three">✦</span><span class="spark four">✧</span>
-        <div class="candles">${candles}</div><span class="candles-base"></span>
-      </div>
-      <img class="porcupines" src="porcupines.png" alt="דורבן גדול ודורבן קטן יחד" width="1571" height="1001" decoding="async">
-    </div>
+  app.innerHTML = `<header class="home-heading">
+    <h1 id="quiz-title" tabindex="-1">חידון כרמים לחנוכה</h1>
+  </header>
+  <section class="village-banner" aria-label="כפר הכרם הנסתר">
+    <img src="hidden-vineyard.jpg" alt="כפר הכרם הנסתר בין גפנים, בתי עץ ועששיות מוארות" width="1672" height="941" decoding="async">
   </section>
   <section class="track-area" aria-labelledby="track-heading">
     <h2 id="track-heading" class="track-heading">בוחרים מסלול</h2>
     <div class="track-list">${tracks}
       <a class="track bingo" href="#bingo">
         <span class="track-count">${bingoQuestions.length} שאלות · רק לשם הצחוק</span>
-        <span class="track-title">בינגו כרמים</span>
+        <span class="track-title">${trackIcons.bingo}<span>בינגו כרמים</span></span>
         <span class="track-description">כל התשובות ברוח הקהילה 😉</span>
         <span class="track-action" aria-hidden="true">${bingoRun.finished ? 'לבינגו שלנו' : bingoRun.choices.some(choice => choice !== null) ? 'ממשיכים' : 'מדליקים נר'}</span>
       </a>
@@ -132,8 +135,9 @@ function showBingo() {
   const selected = bingoRun.choices[index];
   const candles = bingoQuestions.map((_, candleIndex) => {
     const lit = bingoRun.choices[candleIndex] !== null;
-    return `<button type="button" class="bingo-candle${lit ? ' is-lit' : ''}" data-bingo-candle="${candleIndex}" aria-label="נר ${candleIndex + 1}${lit ? ', בחרנו תשובה' : ''}"${candleIndex === index ? ' aria-current="step"' : ''}>
-      <span class="little-candle" aria-hidden="true"></span><span>${candleIndex + 1}</span>
+    const shamash = candleIndex === 4;
+    return `<button type="button" class="bingo-candle${shamash ? ' is-shamash' : ''}${lit ? ' is-lit' : ''}" data-bingo-candle="${candleIndex}" aria-label="${shamash ? 'השמש, שאלה 5' : `נר ${candleIndex + 1}`}${lit ? ', בחרנו תשובה' : ''}"${candleIndex === index ? ' aria-current="step"' : ''}>
+      <span class="little-candle" aria-hidden="true"></span><span>${shamash ? 'שמש' : candleIndex + 1}</span>
     </button>`;
   }).join('');
   const options = item.options.map((option, optionIndex) => `<button type="button" class="bingo-option" data-bingo-option="${optionIndex}" aria-pressed="${selected === optionIndex}">
@@ -141,9 +145,12 @@ function showBingo() {
   </button>`).join('');
   app.innerHTML = `<section class="play bingo-play" aria-labelledby="bingo-title">
     <div class="bingo-header"><span class="tag bingo-tag">רק לשם הצחוק</span><h1 id="bingo-title">בינגו כרמים</h1><p>אין כאן תשובה אחת נכונה 😉</p></div>
-    <nav class="bingo-candles" aria-label="בחירת נר ושאלה">${candles}</nav>
+    <nav class="bingo-menorah" aria-label="בחירת שאלה בחנוכייה">
+      <div class="bingo-candles">${candles}</div>
+      <span class="bingo-menorah-stand" aria-hidden="true"></span>
+    </nav>
     <div class="question-card">
-      <p class="bingo-count">נר ${index + 1} מתוך ${bingoQuestions.length}</p>
+      <p class="bingo-count">${index === 4 ? 'השמש · שאלה 5' : `נר ${index + 1}`} מתוך ${bingoQuestions.length}</p>
       <h2 class="question-title" tabindex="-1">${item.prompt}</h2>
       <div class="bingo-options" role="group" aria-label="בוחרים תשובה בשביל הצחוק">${options}</div>
       <p class="bingo-reaction" role="status" aria-live="polite">${selected !== null ? 'בחירה ברוח כרמים 😄 הנר נדלק!' : ''}</p>
@@ -172,7 +179,7 @@ function showBingo() {
       const lit = bingoRun.choices[index] !== null;
       const candle = app.querySelector(`[data-bingo-candle="${index}"]`);
       candle.classList.toggle('is-lit', lit);
-      candle.setAttribute('aria-label', `נר ${index + 1}${lit ? ', בחרנו תשובה' : ''}`);
+      candle.setAttribute('aria-label', `${index === 4 ? 'השמש, שאלה 5' : `נר ${index + 1}`}${lit ? ', בחרנו תשובה' : ''}`);
       app.querySelector('.bingo-reaction').textContent = lit ? 'בחירה ברוח כרמים 😄 הנר נדלק!' : '';
     });
   });
@@ -216,11 +223,12 @@ function showQuestion(key) {
   const item = track.questions[index];
   const revealed = run.answers[index] !== null;
   app.innerHTML = `<section class="play" aria-label="${track.name}">
-    <div class="play-bar"><span class="tag ${track.theme}">${track.name}</span><span class="play-count">שאלה ${index + 1} מתוך ${total}</span></div>
+    <div class="play-bar"><span class="tag ${track.theme}"><img class="track-avatar" src="${track.guardian}" alt="" aria-hidden="true" width="48" height="32">${track.name}</span><span class="play-count">שאלה ${index + 1} מתוך ${total}</span></div>
     <progress class="progress" value="${index + 1}" max="${total}" aria-label="התקדמות בחידון"></progress>
     <form class="question-card" id="question-form">
       <h1 class="question-title" tabindex="-1">${item.prompt}</h1>
       <p class="thinking-note">חשבו על התשובה, ואז בדקו אם צדקתם.</p>
+      <div class="answer-slot">
       <button class="button button-reveal" id="reveal" type="button" aria-expanded="${revealed}" aria-controls="revealed-answer"${revealed ? ' hidden' : ''}>הצגת התשובה</button>
       <section id="revealed-answer" class="revealed-answer" aria-labelledby="answer-title"${revealed ? '' : ' hidden'}>
         <h2 id="answer-title" tabindex="-1">התשובה</h2>
@@ -231,6 +239,7 @@ function showQuestion(key) {
           <button class="report-choice report-no" id="report-no" type="button" aria-label="לא צדקנו" title="לא צדקנו" aria-pressed="${run.answers[index] === false}"><span aria-hidden="true">✗</span></button>
         </div>
       </section>
+      </div>
       <div class="question-actions">
         ${index ? '<button class="button button-line" type="button" id="previous">הקודמת</button>' : '<span></span>'}
         <button class="button" id="advance" type="submit">${index + 1 === total ? 'לסיכום החידון' : 'השאלה הבאה'}</button>
@@ -308,7 +317,7 @@ function showResults(key) {
     <div class="review"><h2>התשובות וההסברים</h2>${review}</div>
   </section>`;
   app.querySelector('#share-score').addEventListener('click', () => {
-    share(`שיחקנו ב${track.name} של ״חידון כרמים לחנוכה״ וסימנו שצדקנו ב־${score} מתוך ${total} שאלות.${unmarked ? ` ${unmarked} שאלות נותרו ללא סימון.` : ''}`, key);
+    share(`שיחקנו ב${track.name} של ״חידון כרמים לחנוכה״ וסימנו שצדקנו ב־${score} מתוך ${total} שאלות.${unmarked ? ` ${unmarked} שאלות נותרו ללא סימון.` : ''}`, key, { includeLink: false });
   });
   app.querySelector('#restart').addEventListener('click', () => {
     runs[key] = freshRun(key);
@@ -317,12 +326,80 @@ function showResults(key) {
   });
 }
 
+function reserveQuestionLayout() {
+  questionLayoutObserver?.disconnect();
+  updateQuestionLayout = () => {};
+  const card = app.querySelector('.question-card');
+  if (!card) return;
+  const key = location.hash.slice(1);
+  const items = key === 'bingo' ? bingoQuestions : quiz[key]?.questions;
+  if (!items) return;
+  const title = card.querySelector('.question-title');
+  function measure(element, width, text) {
+    const clone = element.cloneNode(text === undefined);
+    clone.removeAttribute('id');
+    clone.removeAttribute('hidden');
+    clone.removeAttribute('tabindex');
+    clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    clone.setAttribute('aria-hidden', 'true');
+    if (text !== undefined) clone.textContent = text;
+    Object.assign(clone.style, { position: 'fixed', left: '-10000px', top: '0', width: `${width}px`, height: 'auto', minHeight: '0', maxHeight: 'none', margin: '0', display: 'block', visibility: 'hidden', pointerEvents: 'none' });
+    card.append(clone);
+    const height = Math.ceil(clone.getBoundingClientRect().height);
+    clone.remove();
+    return height;
+  }
+  updateQuestionLayout = () => {
+    if (!card.isConnected) return;
+    const width = title.getBoundingClientRect().width;
+    if (!width) return;
+    const cacheKey = `${key}:${width}:${getComputedStyle(title).font}`;
+    let sizes = questionLayoutCache.get(cacheKey);
+    if (!sizes) {
+      sizes = { title: Math.max(...items.map(item => measure(title, width, item.prompt))) };
+      if (key !== 'bingo') {
+        sizes.answer = Math.max(...items.map(item => measure(card.querySelector('.answer-text'), width, item.answer)));
+        sizes.note = Math.max(...items.map(item => measure(card.querySelector('.answer-note'), width, item.note)));
+      }
+      questionLayoutCache.set(cacheKey, sizes);
+    }
+    card.style.setProperty('--question-title-height', `${sizes.title}px`);
+    if (key === 'bingo') {
+      const options = card.querySelector('.bingo-options');
+      const style = getComputedStyle(options);
+      const columns = style.gridTemplateColumns.split(/\s+/).length;
+      const rows = Math.ceil(Math.max(...items.map(item => item.options.length)) / columns);
+      const height = options.querySelector('.bingo-option').getBoundingClientRect().height;
+      card.style.setProperty('--bingo-options-height', `${rows * height + (rows - 1) * parseFloat(style.rowGap)}px`);
+    } else {
+      card.style.setProperty('--answer-text-height', `${sizes.answer}px`);
+      card.style.setProperty('--answer-note-height', `${sizes.note}px`);
+      const answerHeight = measure(card.querySelector('.revealed-answer'), width);
+      card.style.setProperty('--answer-slot-height', `${Math.max(answerHeight, 65)}px`);
+    }
+  };
+  updateQuestionLayout();
+  if (typeof ResizeObserver !== 'undefined') {
+    let observedWidth = title.getBoundingClientRect().width;
+    questionLayoutObserver = new ResizeObserver(entries => {
+      const width = entries[0].contentRect.width;
+      if (Math.abs(width - observedWidth) > .5) {
+        observedWidth = width;
+        updateQuestionLayout();
+      }
+    });
+    questionLayoutObserver.observe(card);
+  }
+  if (document.fonts) document.fonts.ready.then(() => { if (card.isConnected) updateQuestionLayout(); });
+}
+
 function render(moveFocus = false) {
   const key = location.hash.slice(1);
   if (key === 'bingo') showBingo();
   else if (!trackKeys.includes(key)) showHome();
   else if (runs[key].finished) showResults(key);
   else showQuestion(key);
+  reserveQuestionLayout();
   if (moveFocus) {
     app.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -335,14 +412,15 @@ function announce(message) {
   toastTimer = setTimeout(() => { toast.textContent = ''; }, 2600);
 }
 
-async function share(message, key) {
+async function share(message, key, { includeLink = true } = {}) {
   const url = new URL(location.href);
   url.hash = key ?? '';
   const hosted = url.protocol === 'https:' || url.protocol === 'http:';
-  const value = [message, hosted ? url.href : null].filter(Boolean).join('\n');
+  const shareUrl = includeLink && hosted ? url.href : null;
+  const value = [message, shareUrl].filter(Boolean).join('\n');
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'חידון כרמים לחנוכה | חידון חנוכה', text: message, url: hosted ? url.href : undefined });
+      await navigator.share({ title: 'כפר הכרם הנסתר | חידון כרמים לחנוכה', text: message, ...(shareUrl ? { url: shareUrl } : {}) });
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -351,7 +429,7 @@ async function share(message, key) {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(value);
-      announce(message ? (hosted ? 'התוצאה והקישור הועתקו' : 'התוצאה הועתקה') : 'הקישור הועתק');
+      announce(message ? (shareUrl ? 'התוצאה והקישור הועתקו' : 'התוצאה הועתקה') : 'הקישור הועתק');
       return;
     } catch {
       // The dialog provides a manual copy fallback.
@@ -366,4 +444,8 @@ const shareSite = document.querySelector('#share-site');
 if (location.protocol === 'file:') shareSite.hidden = true;
 else shareSite.addEventListener('click', () => share());
 window.addEventListener('hashchange', () => render(true));
+window.addEventListener('resize', () => {
+  cancelAnimationFrame(questionLayoutFrame);
+  questionLayoutFrame = requestAnimationFrame(() => updateQuestionLayout());
+});
 render();
