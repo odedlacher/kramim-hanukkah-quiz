@@ -45,6 +45,33 @@ function loadRuns() {
 }
 
 const runs = loadRuns();
+const bingoStorageKey = 'kramim-bingo-v1';
+const bingoRun = loadBingo();
+
+function loadBingo() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(bingoStorageKey));
+  } catch {
+    saved = null;
+  }
+  return {
+    choices: bingoQuestions.map((item, index) => {
+      const choice = saved?.choices?.[index];
+      return Number.isInteger(choice) && choice >= 0 && choice < item.options.length ? choice : null;
+    }),
+    position: Number.isInteger(saved?.position) ? Math.max(0, Math.min(saved.position, bingoQuestions.length - 1)) : 0,
+    finished: saved?.finished === true
+  };
+}
+
+function saveBingo() {
+  try {
+    localStorage.setItem(bingoStorageKey, JSON.stringify(bingoRun));
+  } catch {
+    // The current tab remains playable when browser storage is unavailable.
+  }
+}
 
 function saveRuns() {
   try {
@@ -84,8 +111,101 @@ function showHome() {
   </section>
   <section class="track-area" aria-labelledby="track-heading">
     <h2 id="track-heading" class="track-heading">בוחרים מסלול</h2>
-    <div class="track-list">${tracks}</div>
+    <div class="track-list">${tracks}
+      <a class="track bingo" href="#bingo">
+        <span class="track-count">${bingoQuestions.length} שאלות · רק לשם הצחוק</span>
+        <span class="track-title">בינגו כרמים</span>
+        <span class="track-description">כל התשובות ברוח הקהילה 😉</span>
+        <span class="track-action" aria-hidden="true">${bingoRun.finished ? 'לבינגו שלנו' : bingoRun.choices.some(choice => choice !== null) ? 'ממשיכים' : 'מדליקים נר'}</span>
+      </a>
+    </div>
   </section>`;
+}
+
+function showBingo() {
+  if (bingoRun.finished) {
+    showBingoResults();
+    return;
+  }
+  const index = bingoRun.position;
+  const item = bingoQuestions[index];
+  const selected = bingoRun.choices[index];
+  const candles = bingoQuestions.map((_, candleIndex) => {
+    const lit = bingoRun.choices[candleIndex] !== null;
+    return `<button type="button" class="bingo-candle${lit ? ' is-lit' : ''}" data-bingo-candle="${candleIndex}" aria-label="נר ${candleIndex + 1}${lit ? ', בחרנו תשובה' : ''}"${candleIndex === index ? ' aria-current="step"' : ''}>
+      <span class="little-candle" aria-hidden="true"></span><span>${candleIndex + 1}</span>
+    </button>`;
+  }).join('');
+  const options = item.options.map((option, optionIndex) => `<button type="button" class="bingo-option" data-bingo-option="${optionIndex}" aria-pressed="${selected === optionIndex}">
+    <span class="bingo-option-number" aria-hidden="true">${optionIndex + 1}</span><span>${option}</span>
+  </button>`).join('');
+  app.innerHTML = `<section class="play bingo-play" aria-labelledby="bingo-title">
+    <div class="bingo-header"><span class="tag bingo-tag">רק לשם הצחוק</span><h1 id="bingo-title">בינגו כרמים</h1><p>אין כאן תשובה אחת נכונה 😉</p></div>
+    <nav class="bingo-candles" aria-label="בחירת נר ושאלה">${candles}</nav>
+    <div class="question-card">
+      <p class="bingo-count">נר ${index + 1} מתוך ${bingoQuestions.length}</p>
+      <h2 class="question-title" tabindex="-1">${item.prompt}</h2>
+      <div class="bingo-options" role="group" aria-label="בוחרים תשובה בשביל הצחוק">${options}</div>
+      <p class="bingo-reaction" role="status" aria-live="polite">${selected !== null ? 'בחירה ברוח כרמים 😄 הנר נדלק!' : ''}</p>
+      <div class="question-actions">
+        ${index ? '<button class="button button-line" type="button" id="bingo-previous">הקודמת</button>' : '<span></span>'}
+        <button class="button" type="button" id="bingo-next">${index + 1 === bingoQuestions.length ? 'סיום הבינגו' : 'לנר הבא'}</button>
+      </div>
+    </div>
+    <a class="back-home" href="#">בחירת מסלול</a>
+  </section>`;
+  app.querySelectorAll('[data-bingo-candle]').forEach(button => {
+    button.addEventListener('click', () => {
+      bingoRun.position = Number(button.dataset.bingoCandle);
+      saveBingo();
+      render(true);
+    });
+  });
+  app.querySelectorAll('[data-bingo-option]').forEach(button => {
+    button.addEventListener('click', () => {
+      const choice = Number(button.dataset.bingoOption);
+      bingoRun.choices[index] = bingoRun.choices[index] === choice ? null : choice;
+      saveBingo();
+      app.querySelectorAll('[data-bingo-option]').forEach(optionButton => {
+        optionButton.setAttribute('aria-pressed', String(Number(optionButton.dataset.bingoOption) === bingoRun.choices[index]));
+      });
+      const lit = bingoRun.choices[index] !== null;
+      const candle = app.querySelector(`[data-bingo-candle="${index}"]`);
+      candle.classList.toggle('is-lit', lit);
+      candle.setAttribute('aria-label', `נר ${index + 1}${lit ? ', בחרנו תשובה' : ''}`);
+      app.querySelector('.bingo-reaction').textContent = lit ? 'בחירה ברוח כרמים 😄 הנר נדלק!' : '';
+    });
+  });
+  app.querySelector('#bingo-previous')?.addEventListener('click', () => {
+    bingoRun.position -= 1;
+    saveBingo();
+    render(true);
+  });
+  app.querySelector('#bingo-next').addEventListener('click', () => {
+    if (index + 1 === bingoQuestions.length) bingoRun.finished = true;
+    else bingoRun.position += 1;
+    saveBingo();
+    render(true);
+  });
+}
+
+function showBingoResults() {
+  const review = bingoQuestions.map((item, index) => {
+    const choice = bingoRun.choices[index];
+    return `<details><summary>${item.prompt}</summary><div class="answer-details"><p>${choice === null ? 'עוד לא בחרנו תשובה לנר הזה' : item.options[choice]}</p></div></details>`;
+  }).join('');
+  app.innerHTML = `<section class="results bingo-play">
+    <div class="score-panel bingo-finish"><p class="bingo-finish-icon" aria-hidden="true">🕯️</p><h1 tabindex="-1">כרמים, חג שמח!</h1><p>יש דברים שרק בכרמים מבינים 😄</p></div>
+    <div class="result-actions"><button class="button" type="button" id="bingo-restart">עוד סיבוב?</button><a class="button button-line" href="#">בחירת מסלול</a></div>
+    <div class="review"><h2>הבינגו שלנו</h2>${review}</div>
+  </section>`;
+  app.querySelector('#bingo-restart').addEventListener('click', () => {
+    bingoRun.choices.fill(null);
+    bingoRun.position = 0;
+    bingoRun.finished = false;
+    saveBingo();
+    render(true);
+  });
 }
 
 function showQuestion(key) {
@@ -199,7 +319,8 @@ function showResults(key) {
 
 function render(moveFocus = false) {
   const key = location.hash.slice(1);
-  if (!trackKeys.includes(key)) showHome();
+  if (key === 'bingo') showBingo();
+  else if (!trackKeys.includes(key)) showHome();
   else if (runs[key].finished) showResults(key);
   else showQuestion(key);
   if (moveFocus) {
