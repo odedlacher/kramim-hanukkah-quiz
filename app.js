@@ -4,7 +4,8 @@ const app = document.querySelector('#app');
 const toast = document.querySelector('#announcement');
 const shareDialog = document.querySelector('#share-dialog');
 const shareValue = document.querySelector('#share-value');
-const storageKey = 'hanukkah-20-self-report-v2';
+const storageKey = 'hanukkah-20-self-report-v3';
+const previousStorageKey = 'hanukkah-20-self-report-v2';
 const trackKeys = Object.keys(quiz);
 const descriptions = {
   kids: 'סביבונים, סופגניות והמכבים',
@@ -31,8 +32,13 @@ function freshRun(key) {
 
 function loadRuns() {
   let cached;
+  let legacy = false;
   try {
     cached = JSON.parse(localStorage.getItem(storageKey));
+    if (!cached) {
+      cached = JSON.parse(localStorage.getItem(previousStorageKey));
+      legacy = true;
+    }
   } catch {
     cached = null;
   }
@@ -41,15 +47,21 @@ function loadRuns() {
     const saved = cached?.[key];
     let savedAnswers = saved?.answers;
     let savedPosition = saved?.position;
-    if (key === 'adults' && savedAnswers?.length === 20 && run.answers.length === 18) {
-      // Keep answers attached to their questions after removing two items and moving the song-author question.
-      const previousOrder = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 3, 19];
-      savedAnswers = previousOrder.map(index => savedAnswers[index]);
+    let savedFinished = saved?.finished === true;
+    if (legacy && key === 'adults' && Array.isArray(savedAnswers) && [18, 20].includes(savedAnswers.length)) {
+      // Preserve answers from both previous question sets; the two restored items start unmarked.
+      const previousOrder = savedAnswers.length === 18
+        ? [0, 1, 2, null, 3, 4, 5, 6, 7, 8, 9, null, 10, 11, 12, 13, 14, 15, 16, 17]
+        : [0, 1, 2, null, 4, 5, 6, 7, 8, 9, 10, null, 12, 13, 14, 15, 16, 17, 3, 19];
+      const previousLength = savedAnswers.length;
+      savedAnswers = previousOrder.map(index => index === null ? null : savedAnswers[index]);
       if (Number.isInteger(savedPosition)) {
-        const previousPosition = Math.min(Math.max(savedPosition, 0), 19);
+        const previousPosition = Math.min(Math.max(savedPosition, 0), previousLength - 1);
         const retainedPosition = previousOrder.indexOf(previousPosition);
-        savedPosition = retainedPosition >= 0 ? retainedPosition : previousPosition === 18 ? 16 : 10;
+        savedPosition = retainedPosition >= 0 ? retainedPosition : previousPosition;
       }
+      if (savedFinished) savedPosition = 3;
+      savedFinished = false;
     }
     if (Array.isArray(savedAnswers)) {
       run.answers = run.answers.map((_, index) => {
@@ -60,7 +72,7 @@ function loadRuns() {
     if (Number.isInteger(savedPosition)) {
       run.position = Math.min(Math.max(savedPosition, 0), run.answers.length - 1);
     }
-    run.finished = saved?.finished === true && run.position === run.answers.length - 1;
+    run.finished = savedFinished && run.position === run.answers.length - 1;
     return [key, run];
   }));
 }
