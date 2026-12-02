@@ -72,9 +72,7 @@ function showHome() {
   }).join('');
   app.innerHTML = `<section class="hero" aria-labelledby="quiz-title">
     <div>
-      <p class="eyebrow">חידון חנוכה</p>
       <h1 id="quiz-title" tabindex="-1">חידון כרמים<br> <span>לחנוכה</span></h1>
-      <p class="hero-sub">חושבים על התשובה, חושפים ובודקים.</p>
     </div>
     <div class="hero-art">
       <div class="art" aria-hidden="true">
