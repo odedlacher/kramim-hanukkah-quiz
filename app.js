@@ -140,7 +140,7 @@ function showHome() {
     <h1 id="quiz-title" tabindex="-1">חידון כרמים לחנוכה</h1>
   </header>
   <section class="village-banner" aria-label="כפר הכרם הנסתר">
-    <img src="hidden-vineyard.jpg" alt="כפר הכרם הנסתר בין גפנים, בתי עץ ועששיות מוארות" width="1672" height="941" decoding="async">
+    <img src="hidden-vineyard-leaders.jpg" alt="כפר הכרם הנסתר בסגנון אנימה ובהשראת בית הכרם הירוקה; ברכס הרחוק חצובות המנהיגה הראשונה משמאל והמנהיגה הנוכחית מימין" width="1672" height="941" decoding="async">
   </section>
   <section class="track-area" aria-labelledby="track-heading">
     <h2 id="track-heading" class="track-heading">בוחרים מסלול</h2>
