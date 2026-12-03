@@ -6,6 +6,7 @@ const shareDialog = document.querySelector('#share-dialog');
 const shareValue = document.querySelector('#share-value');
 const storageKey = 'hanukkah-20-self-report-v3';
 const previousStorageKey = 'hanukkah-20-self-report-v2';
+const questionSetVersion = 4;
 const trackKeys = Object.keys(quiz);
 const descriptions = {
   kids: 'סביבונים, סופגניות והמכבים',
@@ -73,6 +74,15 @@ function loadRuns() {
       run.position = Math.min(Math.max(savedPosition, 0), run.answers.length - 1);
     }
     run.finished = savedFinished && run.position === run.answers.length - 1;
+    if (key === 'adults' && cached && cached.questionSetVersion !== questionSetVersion) {
+      // Questions 12 and 17 were replaced; retain marks for all other questions.
+      run.answers[11] = null;
+      run.answers[16] = null;
+      if (run.finished) {
+        run.position = 11;
+        run.finished = false;
+      }
+    }
     return [key, run];
   }));
 }
@@ -114,7 +124,7 @@ function saveBingo() {
 
 function saveRuns() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(runs));
+    localStorage.setItem(storageKey, JSON.stringify({ questionSetVersion, ...runs }));
   } catch {
     // The current tab remains playable when browser storage is unavailable.
   }
